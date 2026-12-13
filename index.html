@@ -53,7 +53,6 @@
       return full;
     }
 
-    // Fetch live website HTML via CORS proxy and format for Nspire screen
     async function fetchAndPushWebsite(targetUrl) {
       if (!device) return;
       if (!targetUrl.startsWith("http")) targetUrl = "https://" + targetUrl;
@@ -69,9 +68,8 @@
         const title = (doc.title || targetUrl).slice(0, 35);
         let lines = [`TITLE:${title}`, `URL:${targetUrl}`];
 
-        // Extract headings, paragraphs, and resolve relative links
         doc.body.querySelectorAll("h1, h2, h3, p, a").forEach(el => {
-          if (lines.length > 140) return; // Keep payload fast for calculator RAM
+          if (lines.length > 140) return;
           const tag = el.tagName.toLowerCase();
           const text = el.textContent.replace(/\s+/g, " ").trim();
           if (!text || text.length < 2) return;
@@ -89,7 +87,7 @@
           }
         });
 
-        await sendFileToNspire("/webpage.txt.tns", lines.join("\n"));
+        await sendFileToNspire("/webpage.dat", lines.join("\n"));
         log(`Loaded "${title}" onto TI-Nspire!`);
       } catch (err) {
         log("Fetch/USB Error: " + err.message);
@@ -116,13 +114,12 @@
       await device.transferIn(epIn, 64);
     }
 
-    // Poll calculator for /request.txt.tns (when user types a URL or clicks a link on calc)
     async function pollCalculatorRequests() {
       if (!device) return;
       try {
-        const remotePath = new TextEncoder().encode("/request.txt.tns\0");
+        const remotePath = new TextEncoder().encode("/request.dat\0");
         const getHeader = new Uint8Array(2 + remotePath.length);
-        getHeader[0] = 0x07; // NavNet Get File command
+        getHeader[0] = 0x07;
         getHeader[1] = 0x01;
         getHeader.set(remotePath, 2);
 
@@ -136,9 +133,7 @@
             await fetchAndPushWebsite(reqUrl);
           }
         }
-      } catch (e) {
-        // Ignore if request.txt.tns hasn't been created by calculator yet
-      }
+      } catch (e) {}
       setTimeout(pollCalculatorRequests, 1500);
     }
 
